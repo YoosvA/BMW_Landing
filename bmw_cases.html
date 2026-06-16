@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BMW Case Management System</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Rajdhani:wght@600;700&display=swap');
+
+  :root {
+    --bmw-blue: #1C69D4;
+    --bmw-dark: #0A0A0A;
+    --bmw-silver: #8C8C8C;
+    --bmw-light-silver: #C8C8C8;
+    --bmw-white: #F5F5F5;
+    --bmw-accent: #00AEEF;
+    --bmw-red: #E32222;
+    --bmw-gold: #C8A951;
+    --surface: #111827;
+    --surface2: #1F2937;
+    --surface3: #374151;
+    --text-primary: #F9FAFB;
+    --text-secondary: #9CA3AF;
+    --border: #374151;
+    --success: #10B981;
+    --warning: #F59E0B;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bmw-dark);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ===== HEADER ===== */
+  header {
+    background: linear-gradient(135deg, #0A0A0A 0%, #111827 50%, #0A0A0A 100%);
+    border-bottom: 2px solid var(--bmw-blue);
+    padding: 0 2rem;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 4px 30px rgba(28,105,212,0.3);
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 1400px;
+    margin: 0 auto;
+    height: 64px;
+  }
+
+  .logo-area {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .bmw-logo {
+    width: 44px; height: 44px;
+    background: conic-gradient(from 180deg, #fff 0deg 90deg, #1C69D4 90deg 180deg, #fff 180deg 270deg, #1C69D4 270deg 360deg);
+    border-radius: 50%;
+    border: 2px solid #C8C8C8;
+    box-shadow: 0 0 20px rgba(28,105,212,0.5);
+    flex-shrink: 0;
+  }
+
+  .brand-title {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: var(--text-primary);
+  }
+
+  .brand-sub {
+    font-size: 0.65rem;
+    letter-spacing: 4px;
+    color: var(--bmw-silver);
+    text-transform: uppercase;
+  }
+
+  .user-switcher {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.4rem;
+  }
+
+  .role-btn {
+    padding: 0.4rem 1rem;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    transition: all 0.2s;
+  }
+
+  .role-btn.active { background: var(--bmw-blue); color: #fff; }
+  .role-btn:not(.active) { background: transparent; color: var(--text-secondary); }
+  .role-btn:not(.active):hover { color: var(--text-primary); }
+
+  /* ===== LAYOUT ===== */
+  .main-container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ===== PAGE TITLE ===== */
+  .page-header {
+    margin-bottom: 2rem;
+  }
+
+  .page-title {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--text-primary);
+  }
+
+  .page-title span { color: var(--bmw-blue); }
+  .page-sub { color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.25rem; }
+
+  /* ===== CARDS ===== */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .card-title {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--bmw-accent);
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  /* ===== FORM GRID ===== */
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 1rem;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .form-group.full { grid-column: 1 / -1; }
+
+  label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+
+  input, select, textarea {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.65rem 1rem;
+    color: var(--text-primary);
+    font-family: 'Inter', sans-serif;
+    font-size: 0.9rem;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    width: 100%;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--bmw-blue);
+    box-shadow: 0 0 0 3px rgba(28,105,212,0.15);
+  }
+
+  select option { background: var(--surface2); }
+
+  /* ===== BUTTONS ===== */
+  .btn {
+    padding: 0.65rem 1.4rem;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .btn-primary { background: var(--bmw-blue); color: #fff; }
+  .btn-primary:hover { background: #1557b8; box-shadow: 0 4px 20px rgba(28,105,212,0.4); transform: translateY(-1px); }
+  .btn-secondary { background: var(--surface3); color: var(--text-primary); }
+  .btn-secondary:hover { background: #4B5563; }
+  .btn-danger { background: var(--bmw-red); color: #fff; }
+  .btn-danger:hover { background: #c01a1a; }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-success:hover { background: #059669; }
+  .btn-gold { background: var(--bmw-gold); color: #0A0A0A; }
+  .btn-gold:hover { background: #b8962e; }
+  .btn-sm { padding: 0.4rem 0.8rem; font-size: 0.78rem; }
+
+  .btn-row {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-top: 1.25rem;
+    align-items: center;
+  }
+
+  /* ===== FILTER BAR ===== */
+  .filter-bar {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    flex-wrap: wrap;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .filter-bar label { margin-bottom: 0; }
+
+  .filter-group {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .filter-group input, .filter-group select {
+    width: auto;
+    min-width: 160px;
+  }
+
+  /* ===== TABLE ===== */
+  .table-wrapper {
+    overflow-x: auto;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead {
+    background: linear-gradient(90deg, var(--surface2), var(--surface3));
+    position: sticky;
+    top: 0;
+  }
+
+  th {
+    padding: 0.85rem 1rem;
+    text-align: left;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--bmw-accent);
+    white-space: nowrap;
+    border-bottom: 2px solid var(--bmw-blue);
+  }
+
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+
+  tbody tr:hover { background: var(--surface2); }
+
+  td {
+    padding: 0.85rem 1rem;
+    font-size: 0.875rem;
+    color: var(--text-primary);
+    white-space: nowrap;
+  }
+
+  /* ===== STATUS BADGE ===== */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .badge-open { background: rgba(16,185,129,0.15); color: var(--success); border: 1px solid rgba(16,185,129,0.3); }
+  .badge-closed { background: rgba(140,140,140,0.15); color: var(--bmw-silver); border: 1px solid rgba(140,140,140,0.3); }
+  .badge-blue { background: rgba(28,105,212,0.15); color: var(--bmw-accent); border: 1px solid rgba(28,105,212,0.3); }
+
+  /* ===== CONTRACT CIRCLES ===== */
+  .contract-pills {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+  }
+
+  .contract-pill {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    border: 2px solid var(--bmw-blue);
+    background: rgba(28,105,212,0.1);
+    color: var(--bmw-accent);
+    transition: all 0.2s;
+  }
+
+  .contract-pill:hover { background: var(--bmw-blue); color: #fff; transform: scale(1.1); }
+  .contract-pill.active { background: var(--bmw-blue); color: #fff; }
+
+  /* ===== MODAL ===== */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(4px);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--bmw-blue);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 700px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6), 0 0 40px rgba(28,105,212,0.2);
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(90deg, var(--surface2), var(--surface));
+    border-radius: 16px 16px 0 0;
+  }
+
+  .modal-title {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--bmw-accent);
+  }
+
+  .modal-close {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: var(--surface3);
+    border: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-size: 1.1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+
+  .modal-close:hover { background: var(--bmw-red); color: #fff; }
+
+  .modal-body { padding: 1.5rem; }
+
+  /* ===== LIQUIDAR/DEVOLVER TOGGLE ===== */
+  .d-final-toggle {
+    display: flex;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .d-final-btn {
+    flex: 1;
+    padding: 0.75rem;
+    border-radius: 10px;
+    border: 2px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+    text-align: center;
+  }
+
+  .d-final-btn.active-liq { border-color: var(--success); color: var(--success); background: rgba(16,185,129,0.1); }
+  .d-final-btn.active-dev { border-color: var(--bmw-gold); color: var(--bmw-gold); background: rgba(200,169,81,0.1); }
+
+  /* ===== SECTION DIVIDER ===== */
+  .section-divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--bmw-blue), transparent);
+    margin: 1.5rem 0;
+  }
+
+  /* ===== RESTRICTED FIELD ===== */
+  .restricted-tag {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--bmw-gold);
+    background: rgba(200,169,81,0.1);
+    border: 1px solid rgba(200,169,81,0.3);
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
+    display: inline-block;
+    margin-left: 0.4rem;
+  }
+
+  /* ===== STATS ROW ===== */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--bmw-blue);
+  }
+
+  .stat-value {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .stat-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    margin-top: 0.25rem;
+  }
+
+  /* ===== PDF UPLOAD ===== */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--surface2);
+  }
+
+  .upload-zone:hover, .upload-zone.dragover {
+    border-color: var(--bmw-blue);
+    background: rgba(28,105,212,0.05);
+  }
+
+  .upload-icon { font-size: 2rem; margin-bottom: 0.5rem; }
+  .upload-text { color: var(--text-secondary); font-size: 0.9rem; }
+  .upload-text strong { color: var(--bmw-accent); }
+
+  /* ===== TOAST ===== */
+  #toast {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    background: var(--surface2);
+    border: 1px solid var(--bmw-blue);
+    border-radius: 10px;
+    padding: 1rem 1.5rem;
+    font-size: 0.875rem;
+    color: var(--text-primary);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+    z-index: 999;
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.3s;
+    max-width: 320px;
+  }
+
+  #toast.show { transform: translateY(0); opacity: 1; }
+
+  /* ===== EMPTY STATE ===== */
+  .empty-state {
+    text-align: center;
+    padding: 3rem;
+    color: var(--text-secondary);
+  }
+
+  .empty-icon { font-size: 3rem; margin-bottom: 1rem; opacity: 0.4; }
+  .empty-text { font-size: 0.9rem; }
+
+  /* ===== SCROLL ===== */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--bmw-blue); }
+
+  /* ===== GLOW LINE ===== */
+  .glow-line {
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--bmw-blue), var(--bmw-accent), var(--bmw-blue), transparent);
+    margin-bottom: 2rem;
+    animation: pulse 3s ease-in-out infinite;
+  }
+
+  @keyframes pulse { 0%,100% { opacity: 0.5; } 50% { opacity: 1; } }
+
+  .inline-edit { background: transparent; border: 1px dashed transparent; padding: 0.2rem 0.4rem; border-radius: 4px; width: auto; min-width: 100px; }
+  .inline-edit:focus { border-color: var(--bmw-blue); background: var(--surface2); }
+
+  .contract-table-edit td { vertical-align: middle; }
+
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo-area">
+      <div class="bmw-logo"></div>
+      <div>
+        <div class="brand-title">BMW</div>
+        <div class="brand-sub">Case Management System</div>
+      </div>
+    </div>
+    <div class="user-switcher">
+      <button class="role-btn active" onclick="setRole('agente')">⚡ Agente</button>
+      <button class="role-btn" onclick="setRole('gerente')">👔 Gerente</button>
+    </div>
+  </div>
+</header>
+
+<div class="main-container">
+  <div class="glow-line"></div>
+
+  <!-- ============================================================ -->
+  <!--  VISTA AGENTE                                                -->
+  <!-- ============================================================ -->
+  <div id="view-agente" class="view active">
+
+    <!-- Formulario nuevo caso -->
+    <div class="page-header">
+      <div class="page-title">GESTIÓN DE <span>CASOS</span></div>
+      <div class="page-sub">Registro y seguimiento de casos / Agente</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📋 Registrar nuevo caso</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Número de Caso</label>
+          <input type="text" id="a-numeroCaso" placeholder="BMW-2024-001">
+        </div>
+        <div class="form-group">
+          <label>No. Contrato</label>
+          <input type="text" id="a-contrato" placeholder="CON-00001">
+        </div>
+        <div class="form-group">
+          <label>Threat ID</label>
+          <input type="text" id="a-threatId" placeholder="THR-0001">
+        </div>
+        <div class="form-group">
+          <label>Agencia</label>
+          <input type="text" id="a-agencia" placeholder="Agencia Norte">
+        </div>
+        <div class="form-group">
+          <label>Agente</label>
+          <input type="text" id="a-agente" placeholder="Nombre del agente">
+        </div>
+        <div class="form-group">
+          <label>Fecha de Término</label>
+          <input type="date" id="a-fechaTermino">
+        </div>
+        <div class="form-group">
+          <label>Estatus</label>
+          <select id="a-estatus">
+            <option value="abierto">Abierto</option>
+            <option value="cerrado">Cerrado</option>
+          </select>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="guardarCaso()">💾 Guardar Caso</button>
+        <button class="btn btn-secondary" onclick="limpiarFormulario()">🗑 Limpiar</button>
+      </div>
+    </div>
+
+    <!-- Filtros tabla -->
+    <div class="filter-bar">
+      <span style="font-size:0.8rem;font-weight:600;color:var(--bmw-silver);letter-spacing:1px;text-transform:uppercase;">Filtros:</span>
+      <div class="filter-group">
+        <label>Agente</label>
+        <input type="text" id="filtro-agente" placeholder="Filtrar por agente" oninput="renderTablaAgente()">
+      </div>
+      <div class="filter-group">
+        <label>Solo día 1 del mes</label>
+        <input type="checkbox" id="filtro-dia1" onchange="renderTablaAgente()" style="width:18px;height:18px;accent-color:var(--bmw-blue)">
+      </div>
+      <button class="btn btn-secondary btn-sm" onclick="exportarExcel()">📊 Exportar Excel</button>
+    </div>
+
+    <!-- Tabla de casos -->
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Caso</th>
+            <th>No. Contrato</th>
+            <th>Threat ID</th>
+            <th>Agencia</th>
+            <th>Agente</th>
+            <th>F. Término</th>
+            <th>Estatus</th>
+            <th>Contratos</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="tabla-agente-body">
+          <tr><td colspan="10"><div class="empty-state"><div class="empty-icon">🗂</div><div class="empty-text">No hay casos registrados aún</div></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!--  VISTA GERENTE                                               -->
+  <!-- ============================================================ -->
+  <div id="view-gerente" class="view">
+    <div class="page-header">
+      <div class="page-title">PANEL DE <span>GERENTE</span></div>
+      <div class="page-sub">Visión ejecutiva — todos los casos y contratos</div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row" id="stats-row"></div>
+
+    <!-- Tabla gerente -->
+    <div class="card">
+      <div class="card-title">📊 Todos los contratos</div>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Caso</th>
+              <th>Agente</th>
+              <th>No. Contrato</th>
+              <th>Agencia</th>
+              <th>Contratos (1-6)</th>
+              <th>F. Término</th>
+              <th>Estatus</th>
+              <th>PDF</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-gerente-body"></tbody>
+        </table>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-gold" onclick="exportarExcel()">📊 Exportar Excel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!--  MODAL CONTRATOS (Agente — editar contrato)                  -->
+<!-- ============================================================ -->
+<div class="modal-overlay" id="modal-contrato">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">📄 CONTRATO <span id="modal-contrato-num"></span></div>
+      <button class="modal-close" onclick="cerrarModal('modal-contrato')">✕</button>
+    </div>
+    <div class="modal-body">
+      <!-- D. Final -->
+      <div class="card-title">⚖ Disposición Final</div>
+      <div class="d-final-toggle">
+        <div class="d-final-btn" id="btn-liquidar" onclick="setDFinal('liquidar')">💵 Liquidar</div>
+        <div class="d-final-btn" id="btn-devolver" onclick="setDFinal('devolver')">↩ Devolver</div>
+      </div>
+
+      <!-- Liquidar -->
+      <div id="panel-liquidar" style="display:none">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Fecha</label>
+            <input type="date" id="liq-fecha">
+          </div>
+          <div class="form-group">
+            <label>Pago</label>
+            <select id="liq-pago">
+              <option value="">Seleccionar</option>
+              <option value="si">Sí</option>
+              <option value="no">No</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Fecha de Cierre</label>
+            <input type="date" id="liq-fechaCierre">
+          </div>
+          <div class="form-group">
+            <label>Estatus</label>
+            <select id="liq-estatus">
+              <option value="abierto">Abierto</option>
+              <option value="cerrado">Cerrado</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Devolver -->
+      <div id="panel-devolver" style="display:none">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Fecha de Devolución</label>
+            <input type="date" id="dev-fechaDevolucion">
+          </div>
+          <div class="form-group">
+            <label>En Agencia</label>
+            <input type="text" id="dev-enAgencia" placeholder="Nombre agencia">
+          </div>
+          <div class="form-group">
+            <label>Fecha Solicitud de Infección</label>
+            <input type="date" id="dev-fechaSolicitudInfeccion">
+          </div>
+
+          <!-- SOLO GERENTE VE Y EDITA -->
+          <div class="form-group" id="field-fechaInfeccion" style="display:none">
+            <label>Fecha de Infección <span class="restricted-tag">👔 Gerente</span></label>
+            <input type="date" id="dev-fechaInfeccion">
+          </div>
+          <div class="form-group" id="field-fechaRecepcionDanos" style="display:none">
+            <label>Fecha Recepción de Daños <span class="restricted-tag">👔 Gerente</span></label>
+            <input type="date" id="dev-fechaRecepcionDanos">
+          </div>
+
+          <div class="form-group">
+            <label>Hubo Daños</label>
+            <select id="dev-huboDanos">
+              <option value="">Seleccionar</option>
+              <option value="si">Sí</option>
+              <option value="no">No</option>
+              <option value="na">N/A</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Pago Daños</label>
+            <input type="text" id="dev-pagoDanos" placeholder="$0.00">
+          </div>
+          <div class="form-group">
+            <label>Fecha Cierre de Caso</label>
+            <input type="date" id="dev-fechaCierreCaso">
+          </div>
+          <div class="form-group">
+            <label>Fecha de Caso</label>
+            <input type="date" id="dev-fechaCaso">
+          </div>
+          <div class="form-group">
+            <label>Monto $$</label>
+            <input type="number" id="dev-monto" placeholder="0.00" step="0.01">
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="guardarContrato()">💾 Guardar Contrato</button>
+        <button class="btn btn-secondary" onclick="cerrarModal('modal-contrato')">Cancelar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!--  MODAL GERENTE — Editar caso / campos especiales             -->
+<!-- ============================================================ -->
+<div class="modal-overlay" id="modal-gerente-caso">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">👔 EDICIÓN <span id="ger-caso-title"></span></div>
+      <button class="modal-close" onclick="cerrarModal('modal-gerente-caso')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Agente</label>
+          <input type="text" id="ger-agente" placeholder="Nombre del agente">
+        </div>
+        <div class="form-group">
+          <label>Monto $$</label>
+          <input type="number" id="ger-monto" placeholder="0.00" step="0.01">
+        </div>
+      </div>
+
+      <div class="section-divider"></div>
+      <div style="font-size:0.75rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--bmw-gold);margin-bottom:1rem;">
+        ⭐ Campos Exclusivos Gerente — Aparecerán al Agente al guardar
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Fecha de Infección <span class="restricted-tag">Solo Gerente</span></label>
+          <input type="date" id="ger-fechaInfeccion">
+        </div>
+        <div class="form-group">
+          <label>Fecha Recepción de Daños <span class="restricted-tag">Solo Gerente</span></label>
+          <input type="date" id="ger-fechaRecepcionDanos">
+        </div>
+      </div>
+
+      <div class="section-divider"></div>
+      <div style="font-size:0.75rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:1rem;">
+        📄 Subir PDF temporal
+      </div>
+      <div class="upload-zone" id="upload-zone" onclick="document.getElementById('pdf-input').click()" ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropFile(event)">
+        <div class="upload-icon">📂</div>
+        <div class="upload-text"><strong>Click para subir</strong> o arrastra un PDF aquí</div>
+        <div id="pdf-name" style="margin-top:0.5rem;color:var(--bmw-accent);font-size:0.8rem;"></div>
+      </div>
+      <input type="file" id="pdf-input" accept=".pdf" style="display:none" onchange="handlePDF(event)">
+
+      <div class="btn-row">
+        <button class="btn btn-gold" onclick="guardarCasoGerente()">💾 Guardar Cambios</button>
+        <button class="btn btn-secondary" onclick="cerrarModal('modal-gerente-caso')">Cancelar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ================================================================
+//  DATOS & ESTADO
+// ================================================================
+let currentRole = 'agente';
+let activeCasoIdx = null;
+let activeContratoNum = null;
+let dFinalMode = null;
+let pdfTempData = null;
+
+function getStorage() {
+  try { return JSON.parse(localStorage.getItem('bmwCasos')) || []; }
+  catch { return []; }
+}
+
+function setStorage(data) {
+  localStorage.setItem('bmwCasos', JSON.stringify(data));
+}
+
+// ================================================================
+//  ROL
+// ================================================================
+function setRole(rol) {
+  currentRole = rol;
+  document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('view-agente').classList.remove('active');
+  document.getElementById('view-gerente').classList.remove('active');
+  document.getElementById(`view-${rol}`).classList.add('active');
+  if (rol === 'gerente') renderTablaGerente();
+  if (rol === 'agente') renderTablaAgente();
+}
+
+// ================================================================
+//  GUARDAR CASO
+// ================================================================
+function guardarCaso() {
+  const campos = ['numeroCaso','contrato','threatId','agencia','agente','fechaTermino','estatus'];
+  const obj = {};
+  for (const c of campos) {
+    const el = document.getElementById(`a-${c}`);
+    if (!el.value.trim() && c !== 'estatus') { showToast('⚠ Completa todos los campos'); el.focus(); return; }
+    obj[c] = el.value;
+  }
+  obj.contratos = { 1:{}, 2:{}, 3:{}, 4:{}, 5:{}, 6:{} };
+  obj.createdAt = new Date().toISOString();
+
+  const datos = getStorage();
+  // Check duplicado
+  if (datos.find(d => d.numeroCaso === obj.numeroCaso)) {
+    showToast('⚠ Ya existe un caso con ese número'); return;
+  }
+  datos.push(obj);
+  setStorage(datos);
+  showToast('✅ Caso guardado correctamente');
+  limpiarFormulario();
+  renderTablaAgente();
+}
+
+function limpiarFormulario() {
+  ['numeroCaso','contrato','threatId','agencia','agente','fechaTermino'].forEach(c => {
+    document.getElementById(`a-${c}`).value = '';
+  });
+  document.getElementById('a-estatus').value = 'abierto';
+}
+
+// ================================================================
+//  RENDER TABLA AGENTE
+// ================================================================
+function renderTablaAgente() {
+  const datos = getStorage();
+  const filtroAgente = document.getElementById('filtro-agente')?.value.toLowerCase() || '';
+  const filtroD1 = document.getElementById('filtro-dia1')?.checked || false;
+
+  const filtrados = datos.filter(c => {
+    // Solo abiertos
+    if (c.estatus !== 'abierto') return false;
+    // Filtro agente
+    if (filtroAgente && !c.agente?.toLowerCase().includes(filtroAgente)) return false;
+    // Filtro día 1 del mes
+    if (filtroD1 && c.fechaTermino) {
+      const dia = new Date(c.fechaTermino + 'T00:00:00').getDate();
+      if (dia !== 1) return false;
+    }
+    return true;
+  });
+
+  const tbody = document.getElementById('tabla-agente-body');
+  if (!filtrados.length) {
+    tbody.innerHTML = `<tr><td colspan="10"><div class="empty-state"><div class="empty-icon">🔍</div><div class="empty-text">No hay casos que coincidan con el filtro</div></div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtrados.map((c, i) => {
+    const realIdx = datos.indexOf(c);
+    const pills = [1,2,3,4,5,6].map(n => {
+      const tieneData = c.contratos?.[n] && Object.keys(c.contratos[n]).length > 0;
+      return `<div class="contract-pill ${tieneData?'active':''}" onclick="abrirContrato(${realIdx},${n})" title="Contrato ${n}">${n}</div>`;
+    }).join('');
+    return `
+      <tr>
+        <td style="color:var(--text-secondary)">${i+1}</td>
+        <td><strong>${c.numeroCaso}</strong></td>
+        <td>${c.contrato}</td>
+        <td style="color:var(--bmw-accent)">${c.threatId}</td>
+        <td>${c.agencia}</td>
+        <td>${c.agente}</td>
+        <td>${formatDate(c.fechaTermino)}</td>
+        <td><span class="badge ${c.estatus==='abierto'?'badge-open':'badge-closed'}">${c.estatus}</span></td>
+        <td><div class="contract-pills">${pills}</div></td>
+        <td>
+          <button class="btn btn-danger btn-sm" onclick="eliminarCaso(${realIdx})">🗑</button>
+        </td>
+      </tr>`;
+  }).join('');
+}
+
+// ================================================================
+//  CONTRATOS MODAL
+// ================================================================
+function abrirContrato(casoIdx, num) {
+  activeCasoIdx = casoIdx;
+  activeContratoNum = num;
+  document.getElementById('modal-contrato-num').textContent = num;
+  dFinalMode = null;
+
+  // Limpiar paneles
+  document.getElementById('panel-liquidar').style.display = 'none';
+  document.getElementById('panel-devolver').style.display = 'none';
+  document.getElementById('btn-liquidar').className = 'd-final-btn';
+  document.getElementById('btn-devolver').className = 'd-final-btn';
+
+  // Campos gerente visibles si corresponde
+  const mostrarGerente = currentRole === 'gerente' || 
+    (getStorage()[casoIdx]?.gerente?.fechaInfeccion || getStorage()[casoIdx]?.gerente?.fechaRecepcionDanos);
+  document.getElementById('field-fechaInfeccion').style.display = mostrarGerente ? 'flex' : 'none';
+  document.getElementById('field-fechaRecepcionDanos').style.display = mostrarGerente ? 'flex' : 'none';
+
+  // Cargar datos existentes
+  const datos = getStorage();
+  const contrato = datos[casoIdx]?.contratos?.[num] || {};
+  if (contrato.dFinal) {
+    setDFinal(contrato.dFinal);
+    cargarDatosDFinal(contrato);
+  }
+
+  // Bloquear edición si agente y hay campos de gerente
+  if (currentRole === 'agente') {
+    document.getElementById('dev-fechaInfeccion').readOnly = true;
+    document.getElementById('dev-fechaRecepcionDanos').readOnly = true;
+  }
+
+  abrirModal('modal-contrato');
+}
+
+function cargarDatosDFinal(data) {
+  if (data.dFinal === 'liquidar') {
+    document.getElementById('liq-fecha').value = data.fecha || '';
+    document.getElementById('liq-pago').value = data.pago || '';
+    document.getElementById('liq-fechaCierre').value = data.fechaCierre || '';
+    document.getElementById('liq-estatus').value = data.estatus || 'abierto';
+  } else if (data.dFinal === 'devolver') {
+    document.getElementById('dev-fechaDevolucion').value = data.fechaDevolucion || '';
+    document.getElementById('dev-enAgencia').value = data.enAgencia || '';
+    document.getElementById('dev-fechaSolicitudInfeccion').value = data.fechaSolicitudInfeccion || '';
+    document.getElementById('dev-fechaInfeccion').value = data.fechaInfeccion || '';
+    document.getElementById('dev-fechaRecepcionDanos').value = data.fechaRecepcionDanos || '';
+    document.getElementById('dev-huboDanos').value = data.huboDanos || '';
+    document.getElementById('dev-pagoDanos').value = data.pagoDanos || '';
+    document.getElementById('dev-fechaCierreCaso').value = data.fechaCierreCaso || '';
+    document.getElementById('dev-fechaCaso').value = data.fechaCaso || '';
+    document.getElementById('dev-monto').value = data.monto || '';
+  }
+}
+
+function setDFinal(mode) {
+  dFinalMode = mode;
+  document.getElementById('panel-liquidar').style.display = mode === 'liquidar' ? 'block' : 'none';
+  document.getElementById('panel-devolver').style.display = mode === 'devolver' ? 'block' : 'none';
+  document.getElementById('btn-liquidar').className = `d-final-btn ${mode==='liquidar'?'active-liq':''}`;
+  document.getElementById('btn-devolver').className = `d-final-btn ${mode==='devolver'?'active-dev':''}`;
+}
+
+function guardarContrato() {
+  if (!dFinalMode) { showToast('⚠ Selecciona Liquidar o Devolver'); return; }
+  const datos = getStorage();
+  const obj = { dFinal: dFinalMode };
+
+  if (dFinalMode === 'liquidar') {
+    obj.fecha = document.getElementById('liq-fecha').value;
+    obj.pago = document.getElementById('liq-pago').value;
+    obj.fechaCierre = document.getElementById('liq-fechaCierre').value;
+    obj.estatus = document.getElementById('liq-estatus').value;
+  } else {
+    obj.fechaDevolucion = document.getElementById('dev-fechaDevolucion').value;
+    obj.enAgencia = document.getElementById('dev-enAgencia').value;
+    obj.fechaSolicitudInfeccion = document.getElementById('dev-fechaSolicitudInfeccion').value;
+    // Campos gerente — solo si es gerente los toma, si no preserva existentes
+    const prev = datos[activeCasoIdx]?.contratos?.[activeContratoNum] || {};
+    obj.fechaInfeccion = currentRole === 'gerente'
+      ? document.getElementById('dev-fechaInfeccion').value
+      : prev.fechaInfeccion || '';
+    obj.fechaRecepcionDanos = currentRole === 'gerente'
+      ? document.getElementById('dev-fechaRecepcionDanos').value
+      : prev.fechaRecepcionDanos || '';
+    obj.huboDanos = document.getElementById('dev-huboDanos').value;
+    obj.pagoDanos = document.getElementById('dev-pagoDanos').value;
+    obj.fechaCierreCaso = document.getElementById('dev-fechaCierreCaso').value;
+    obj.fechaCaso = document.getElementById('dev-fechaCaso').value;
+    obj.monto = document.getElementById('dev-monto').value;
+  }
+
+  if (!datos[activeCasoIdx].contratos) datos[activeCasoIdx].contratos = {};
+  datos[activeCasoIdx].contratos[activeContratoNum] = obj;
+  setStorage(datos);
+  showToast('✅ Contrato guardado');
+  cerrarModal('modal-contrato');
+  renderTablaAgente();
+}
+
+// ================================================================
+//  RENDER TABLA GERENTE
+// ================================================================
+function renderTablaGerente() {
+  const datos = getStorage();
+
+  // Stats
+  const statsEl = document.getElementById('stats-row');
+  const abiertos = datos.filter(d=>d.estatus==='abierto').length;
+  const cerrados = datos.filter(d=>d.estatus==='cerrado').length;
+  statsEl.innerHTML = `
+    <div class="stat-card"><div class="stat-value">${datos.length}</div><div class="stat-label">Total Casos</div></div>
+    <div class="stat-card" style="--accent:var(--success)"><div class="stat-value" style="color:var(--success)">${abiertos}</div><div class="stat-label">Casos Abiertos</div></div>
+    <div class="stat-card"><div class="stat-value" style="color:var(--bmw-silver)">${cerrados}</div><div class="stat-label">Casos Cerrados</div></div>
+    <div class="stat-card"><div class="stat-value" style="color:var(--bmw-gold)">${contarContratos(datos)}</div><div class="stat-label">Contratos Activos</div></div>
+  `;
+
+  const tbody = document.getElementById('tabla-gerente-body');
+  if (!datos.length) {
+    tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state"><div class="empty-icon">📋</div><div class="empty-text">Sin casos en el sistema</div></div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = datos.map((c, i) => {
+    const pills = [1,2,3,4,5,6].map(n => {
+      const tieneData = c.contratos?.[n] && Object.keys(c.contratos[n]).length > 0;
+      return `<div class="contract-pill ${tieneData?'active':''}" onclick="abrirContratoGerente(${i},${n})" title="Contrato ${n}">${n}</div>`;
+    }).join('');
+    const hasPdf = c.gerente?.pdfName;
+    return `
+      <tr>
+        <td><strong>${c.numeroCaso}</strong></td>
+        <td>
+          <input class="inline-edit" value="${c.agente}" onchange="editarCampo(${i},'agente',this.value)" title="Editar agente">
+        </td>
+        <td>${c.contrato}</td>
+        <td>${c.agencia}</td>
+        <td><div class="contract-pills">${pills}</div></td>
+        <td>${formatDate(c.fechaTermino)}</td>
+        <td><span class="badge ${c.estatus==='abierto'?'badge-open':'badge-closed'}">${c.estatus}</span></td>
+        <td>${hasPdf ? `<span class="badge badge-blue" title="${c.gerente.pdfName}">📎 PDF</span>` : '<span style="color:var(--text-secondary);font-size:0.8rem">—</span>'}</td>
+        <td>
+          <button class="btn btn-gold btn-sm" onclick="abrirModalGerente(${i})">✏ Editar</button>
+        </td>
+      </tr>`;
+  }).join('');
+}
+
+function contarContratos(datos) {
+  let cnt = 0;
+  datos.forEach(c => {
+    if (c.contratos) {
+      [1,2,3,4,5,6].forEach(n => {
+        if (c.contratos[n] && Object.keys(c.contratos[n]).length > 0) cnt++;
+      });
+    }
+  });
+  return cnt;
+}
+
+function editarCampo(idx, campo, valor) {
+  const datos = getStorage();
+  datos[idx][campo] = valor;
+  setStorage(datos);
+  showToast('✅ Actualizado');
+}
+
+// ================================================================
+//  MODAL GERENTE
+// ================================================================
+function abrirContratoGerente(casoIdx, num) {
+  activeCasoIdx = casoIdx;
+  activeContratoNum = num;
+  // Abre el mismo modal de contrato en modo gerente
+  abrirContrato(casoIdx, num);
+}
+
+function abrirModalGerente(idx) {
+  activeCasoIdx = idx;
+  const datos = getStorage();
+  const c = datos[idx];
+  document.getElementById('ger-caso-title').textContent = c.numeroCaso;
+  document.getElementById('ger-agente').value = c.agente || '';
+  document.getElementById('ger-monto').value = c.gerente?.monto || '';
+  document.getElementById('ger-fechaInfeccion').value = c.gerente?.fechaInfeccion || '';
+  document.getElementById('ger-fechaRecepcionDanos').value = c.gerente?.fechaRecepcionDanos || '';
+  pdfTempData = null;
+  document.getElementById('pdf-name').textContent = c.gerente?.pdfName ? `📎 ${c.gerente.pdfName}` : '';
+  abrirModal('modal-gerente-caso');
+}
+
+function guardarCasoGerente() {
+  const datos = getStorage();
+  datos[activeCasoIdx].agente = document.getElementById('ger-agente').value;
+  if (!datos[activeCasoIdx].gerente) datos[activeCasoIdx].gerente = {};
+  datos[activeCasoIdx].gerente.monto = document.getElementById('ger-monto').value;
+  datos[activeCasoIdx].gerente.fechaInfeccion = document.getElementById('ger-fechaInfeccion').value;
+  datos[activeCasoIdx].gerente.fechaRecepcionDanos = document.getElementById('ger-fechaRecepcionDanos').value;
+  if (pdfTempData) {
+    datos[activeCasoIdx].gerente.pdfName = pdfTempData.name;
+    datos[activeCasoIdx].gerente.pdfData = pdfTempData.data;
+  }
+  setStorage(datos);
+  showToast('✅ Cambios del gerente guardados');
+  cerrarModal('modal-gerente-caso');
+  renderTablaGerente();
+}
+
+// ================================================================
+//  PDF
+// ================================================================
+function handlePDF(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    pdfTempData = { name: file.name, data: ev.target.result };
+    document.getElementById('pdf-name').textContent = `📎 ${file.name}`;
+    showToast('📎 PDF cargado temporalmente');
+  };
+  reader.readAsDataURL(file);
+}
+
+function dragOver(e) { e.preventDefault(); document.getElementById('upload-zone').classList.add('dragover'); }
+function dragLeave() { document.getElementById('upload-zone').classList.remove('dragover'); }
+function dropFile(e) {
+  e.preventDefault();
+  dragLeave();
+  const file = e.dataTransfer.files[0];
+  if (file && file.type === 'application/pdf') {
+    const input = document.getElementById('pdf-input');
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    input.files = dt.files;
+    handlePDF({ target: input });
+  } else showToast('⚠ Solo se aceptan archivos PDF');
+}
+
+// ================================================================
+//  ELIMINAR CASO
+// ================================================================
+function eliminarCaso(idx) {
+  if (!confirm('¿Eliminar este caso?')) return;
+  const datos = getStorage();
+  datos.splice(idx, 1);
+  setStorage(datos);
+  showToast('🗑 Caso eliminado');
+  renderTablaAgente();
+}
+
+// ================================================================
+//  EXPORTAR EXCEL
+// ================================================================
+function exportarExcel() {
+  const datos = getStorage();
+  if (!datos.length) { showToast('⚠ No hay datos para exportar'); return; }
+
+  const rows = [];
+  datos.forEach(c => {
+    const base = {
+      'Número de Caso': c.numeroCaso,
+      'No. Contrato': c.contrato,
+      'Threat ID': c.threatId,
+      'Agencia': c.agencia,
+      'Agente': c.agente,
+      'Fecha Término': c.fechaTermino,
+      'Estatus': c.estatus,
+    };
+    [1,2,3,4,5,6].forEach(n => {
+      const con = c.contratos?.[n] || {};
+      rows.push({
+        ...base,
+        'Contrato #': n,
+        'D. Final': con.dFinal || '',
+        'Fecha': con.fecha || con.fechaDevolucion || '',
+        'Pago': con.pago || '',
+        'Fecha Cierre': con.fechaCierre || con.fechaCierreCaso || '',
+        'Estatus Contrato': con.estatus || '',
+        'En Agencia': con.enAgencia || '',
+        'Fecha Sol. Infección': con.fechaSolicitudInfeccion || '',
+        'Fecha Infección': con.fechaInfeccion || '',
+        'F. Recepción Daños': con.fechaRecepcionDanos || '',
+        'Hubo Daños': con.huboDanos || '',
+        'Pago Daños': con.pagoDanos || '',
+        'Fecha Caso': con.fechaCaso || '',
+        'Monto': con.monto || '',
+      });
+    });
+  });
+
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Casos BMW');
+  XLSX.writeFile(wb, `BMW_Casos_${new Date().toISOString().slice(0,10)}.xlsx`);
+  showToast('📊 Excel exportado');
+}
+
+// ================================================================
+//  MODALS
+// ================================================================
+function abrirModal(id) { document.getElementById(id).classList.add('open'); }
+function cerrarModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// Cerrar al click fuera
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', function(e) {
+    if (e.target === this) this.classList.remove('open');
+  });
+});
+
+// ================================================================
+//  UTILS
+// ================================================================
+function formatDate(d) {
+  if (!d) return '—';
+  const [y, m, dia] = d.split('-');
+  return `${dia}/${m}/${y}`;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// Init
+renderTablaAgente();
+</script>
+</body>
+</html>
